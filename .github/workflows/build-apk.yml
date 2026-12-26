@@ -1,5 +1,5 @@
 
-name: Build MyWallet APK
+name: Build DoKu APK
 
 on:
   workflow_dispatch:
@@ -26,6 +26,27 @@ jobs:
         with:
           flutter-version: '3.50.1'
           cache: true
+
+      - name: Setup Keystore
+        env:
+          DOKU_KEYSTORE_BASE64: ${{ secrets.DOKU_KEYSTORE_BASE64 }}
+          DOKU_STORE_PASSWORD: ${{ secrets.DOKU_STORE_PASSWORD }}
+          DOKU_KEY_PASSWORD: ${{ secrets.DOKU_KEY_PASSWORD }}
+          DOKU_KEY_ALIAS: ${{ secrets.DOKU_KEY_ALIAS }}
+        run: |
+          if [ -z "$DOKU_KEYSTORE_BASE64" ]; then
+            echo "Keystore secret is missing"
+            exit 1
+          fi
+
+          echo "$DOKU_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/doku-release.jks"
+
+          cat > android/key.properties <<EOF
+          storePassword=$DOKU_STORE_PASSWORD
+          keyPassword=$DOKU_KEY_PASSWORD
+          keyAlias=$DOKU_KEY_ALIAS
+          storeFile=$RUNNER_TEMP/doku-release.jks
+          EOF
 
       - name: Get dependencies
         run: flutter pub get
